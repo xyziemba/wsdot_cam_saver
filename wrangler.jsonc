@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wsdot-cam-saver",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/2 * * * *"] },
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "wsdot-cams" }],
+  "vars": {
+    // Set to an email or URL where WSDOT can reach you; it goes in the User-Agent.
+    "CONTACT": ""
+  }
+}
