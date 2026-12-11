@@ -154,7 +154,15 @@ Checked from a non-Cloudflare machine and with `wrangler dev`:
 - `mercer-ramps` (`005vc16679.jpg`) and `roanoke` (`005vc16802.jpg`) return 404. They stay in
   the list so their `http_error` count shows in the logs; find their current URLs on the
   [WSDOT Travel Center map](https://wsdot.com/Travel/Real-time/Map/) or remove them.
-- Images are 53–74 KB, larger than the 20–50 KB first assumed.
+- Images are 53–74 KB (about 67 KB on average), larger than the 20–50 KB first assumed.
+- Cameras refresh about every 60 seconds (3 cameras sampled every 20 s for 10 minutes: new
+  `Last-Modified` every 50–70 s). A 2-minute poll therefore saves about every other image.
+  Polling every minute (`* * * * *`) would capture them all and still fits the free plan
+  (1,440 runs a day; about 390,000 R2 writes and checks a month).
+- Storage at the measured size, 9 working cameras: about 13 GB a month (160 GB a year) at the
+  2-minute interval, about 26 GB a month (320 GB a year) at 1 minute. Stored-data cost in the
+  first year is roughly $17 at 2 minutes and $35 at 1 minute, rising each month as the archive
+  grows.
 - Not yet confirmed: whether WSDOT serves images to Cloudflare's own servers. That is only known
   after the first deploy; if every camera logs `http_error` or `fetch_error`, it does not, and
   the fallback is a small always-on machine running the same logic and writing to R2 through
@@ -165,7 +173,7 @@ Checked from a non-Cloudflare machine and with `wrangler dev`:
 The collector fits in the Workers free plan: 720 runs a day (limit 100,000), up to 33
 subrequests a run (limit 50), and CPU time per run well under the 10 ms limit, since images are
 passed to R2 without being decoded or hashed. R2 storage passes its free 10 GB within the first
-month or two and then costs $0.015 per GB-month ($0.0185 from January 1, 2027).
+month and then costs $0.015 per GB-month ($0.0185 from January 1, 2027).
 
 Placeholder images that WSDOT serves when a camera is offline are saved like any other image;
 filter them when cleaning the dataset.
