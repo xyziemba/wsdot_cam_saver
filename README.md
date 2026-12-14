@@ -51,9 +51,6 @@ npx wrangler login
 npx wrangler r2 bucket create wsdot-cams
 ```
 
-Set `CONTACT` in `wrangler.jsonc` to an email address or URL where WSDOT can reach you. It is
-added to the `User-Agent` of every request.
-
 Test, then deploy:
 
 ```bash
@@ -64,10 +61,26 @@ npm test
 npx wrangler deploy
 ```
 
-Set the token for the manual trigger (any long random string):
+Then set two Worker secrets. Secrets stay on the Worker across later deploys and are not
+stored in the repo, so each is set once per account.
+
+`CONTACT`: an email address or URL where WSDOT can reach you. It is added to the `User-Agent`
+of every request. Optional, but polite for a long-running collector.
+
+```bash
+npx wrangler secret put CONTACT
+```
+
+`RUN_TOKEN`: the token for the manual trigger (any long random string).
 
 ```bash
 npx wrangler secret put RUN_TOKEN
+```
+
+Check which secrets are set (names only):
+
+```bash
+npx wrangler secret list
 ```
 
 Run one pass by hand and see the per-camera results:
@@ -76,7 +89,7 @@ Run one pass by hand and see the per-camera results:
 curl -H "Authorization: Bearer $RUN_TOKEN" https://wsdot-cam-saver.<your-subdomain>.workers.dev/run
 ```
 
-Every other path, and `/run` without the right token, returns 404.
+`/run` with a wrong token returns 403. Every other path, and `/run` with no token, returns 404.
 
 Watch the logs live:
 

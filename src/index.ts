@@ -5,7 +5,7 @@ export interface Env {
   BUCKET: R2Bucket;
   /** Secret: bearer token for /run. Set with `npx wrangler secret put RUN_TOKEN`. */
   RUN_TOKEN?: string;
-  /** Contact (email or URL) appended to the User-Agent so WSDOT can reach the operator. */
+  /** Secret, optional: contact (email or URL) appended to the User-Agent so WSDOT can reach the operator. */
   CONTACT?: string;
 }
 
@@ -36,11 +36,11 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== "/run") return new Response("Not found", { status: 404 });
 
+    // No token configured, or none sent: behave as if /run does not exist.
     const auth = request.headers.get("Authorization") ?? "";
     const given = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-    if (!env.RUN_TOKEN || !given || !(await tokenMatches(given, env.RUN_TOKEN))) {
-      return new Response("Not found", { status: 404 });
-    }
+    if (!env.RUN_TOKEN || !given) return new Response("Not found", { status: 404 });
+    if (!(await tokenMatches(given, env.RUN_TOKEN))) return new Response("Forbidden", { status: 403 });
 
     const results = await collectAll(options(env));
     return Response.json({ ranAt: new Date().toISOString(), results });
