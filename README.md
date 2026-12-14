@@ -1,6 +1,6 @@
 # wsdot-cam-saver
 
-A Cloudflare Worker that saves every new image from 11 WSDOT traffic cameras around the
+A Cloudflare Worker that saves every new image from 9 WSDOT traffic cameras around the
 I-5 Mercer St exit (exit 167, Seattle) into Cloudflare R2, every 2 minutes. The archive is
 meant to become training data for an image classifier, so the goal is complete, timestamped,
 de-duplicated images.
@@ -148,12 +148,12 @@ Duplicate and error counts are not stored in the bucket. They come from the logs
 
 ## Status at handoff (2026-12-11)
 
-Checked from a non-Cloudflare machine and with `wrangler dev`:
+Checked from a non-Cloudflare machine, with `wrangler dev`, and after the first deploy:
 
-- 9 of 11 camera URLs return JPEGs with `Last-Modified` and `ETag` headers.
-- `mercer-ramps` (`005vc16679.jpg`) and `roanoke` (`005vc16802.jpg`) return 404. They stay in
-  the list so their `http_error` count shows in the logs; find their current URLs on the
-  [WSDOT Travel Center map](https://wsdot.com/Travel/Real-time/Map/) or remove them.
+- 9 of the 11 cameras in the original handoff return JPEGs with `Last-Modified` and `ETag`
+  headers. The other two, `mercer-ramps` (`005vc16679.jpg`, camera 9537) and `roanoke`
+  (`005vc16802.jpg`, camera 1031), returned 404 and were removed on 2026-12-14. Their current
+  URLs, if any, may be on the [WSDOT Travel Center map](https://wsdot.com/Travel/Real-time/Map/).
 - Images are 53–74 KB (about 67 KB on average), larger than the 20–50 KB first assumed.
 - Cameras refresh about every 60 seconds (3 cameras sampled every 20 s for 10 minutes: new
   `Last-Modified` every 50–70 s). A 2-minute poll therefore saves about every other image.
@@ -163,14 +163,13 @@ Checked from a non-Cloudflare machine and with `wrangler dev`:
   2-minute interval, about 26 GB a month (320 GB a year) at 1 minute. Stored-data cost in the
   first year is roughly $17 at 2 minutes and $35 at 1 minute, rising each month as the archive
   grows.
-- Not yet confirmed: whether WSDOT serves images to Cloudflare's own servers. That is only known
-  after the first deploy; if every camera logs `http_error` or `fetch_error`, it does not, and
-  the fallback is a small always-on machine running the same logic and writing to R2 through
-  its S3 API.
+- WSDOT serves images to Cloudflare's servers: the deployed Worker's first scheduled run
+  (2026-12-14 17:14 UTC) saved an image from every camera. New cron triggers took about
+  12 minutes after the first deploy to start firing.
 
 ## Limits and cost
 
-The collector fits in the Workers free plan: 720 runs a day (limit 100,000), up to 33
+The collector fits in the Workers free plan: 720 runs a day (limit 100,000), up to 27
 subrequests a run (limit 50), and CPU time per run well under the 10 ms limit, since images are
 passed to R2 without being decoded or hashed. R2 storage passes its free 10 GB within the first
 month and then costs $0.015 per GB-month ($0.0185 from January 1, 2027).
