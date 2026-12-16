@@ -48,6 +48,7 @@ describe("collectCamera", () => {
 
     const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(new Headers(init.headers).get("User-Agent")).toBe("test-agent");
+    expect(init.cache).toBe("no-store");
 
     const obj = await env.BUCKET.head(r.key!);
     expect(obj?.httpMetadata?.contentType).toBe("image/jpeg");

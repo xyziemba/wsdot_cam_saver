@@ -35,6 +35,9 @@ export async function collectCamera(camera: Camera, opts: CollectOptions): Promi
   const fetchedAt = now();
   try {
     res = await fetchFn(camera.url, {
+      // WSDOT sends no Cache-Control, so Cloudflare would otherwise cache each
+      // image for up to 2 hours per data centre and most runs would see a stale copy.
+      cache: "no-store",
       headers: { "User-Agent": opts.userAgent, Accept: "image/*" },
       signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });
